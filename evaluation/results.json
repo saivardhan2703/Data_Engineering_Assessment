@@ -1,0 +1,59 @@
+{
+  "threshold": 0.7,
+  "extraction_accuracy": 0.8070175438596491,
+  "match_precision": 0.9285714285714286,
+  "match_recall": 0.8125,
+  "additional_metrics": {
+    "coverage": 0.7368421052631579,
+    "threshold_comparison": {
+      "0.7": {
+        "threshold": 0.7,
+        "match_precision": 0.9285714285714286,
+        "match_recall": 0.8125,
+        "coverage": 0.7368421052631579,
+        "true_positives": 13,
+        "false_positives": 1,
+        "false_negatives": 3
+      },
+      "0.8": {
+        "threshold": 0.8,
+        "match_precision": 0.9285714285714286,
+        "match_recall": 0.8125,
+        "coverage": 0.7368421052631579,
+        "true_positives": 13,
+        "false_positives": 1,
+        "false_negatives": 3
+      },
+      "0.9": {
+        "threshold": 0.9,
+        "match_precision": 0.9285714285714286,
+        "match_recall": 0.8125,
+        "coverage": 0.7368421052631579,
+        "true_positives": 13,
+        "false_positives": 1,
+        "false_negatives": 3
+      }
+    },
+    "missing_lines": [],
+    "extra_lines": [],
+    "incorrect_lines": [
+      "rfq_01_email:line 2.unit",
+      "rfq_01_email:line 3.unit",
+      "rfq_01_email:line 4.unit",
+      "rfq_01_email:line 5.unit",
+      "rfq_02_clearwater:line 1.as_written",
+      "rfq_02_clearwater:line 2.as_written",
+      "rfq_02_clearwater:line 3.as_written",
+      "rfq_02_clearwater:line 4.as_written",
+      "rfq_02_clearwater:line 5.as_written",
+      "rfq_02_clearwater:line 6.as_written",
+      "rfq_03_tricounty:line 6.unit"
+    ],
+    "recommended_threshold_basis": "precision first, then coverage, then recall",
+    "evaluated_rfqs": [
+      "rfq_01_email",
+      "rfq_02_clearwater",
+      "rfq_03_tricounty"
+    ]
+  }
+}
