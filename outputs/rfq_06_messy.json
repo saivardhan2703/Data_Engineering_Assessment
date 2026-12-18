@@ -1,19 +1,21 @@
 {
   "rfq_id": "rfq_06_messy",
   "customer_id": "C1008",
+  "customer_name": "Granite Peak Mining",
   "lines": [
     {
       "line": 1,
       "as_written": "bolts 3/8 x 1 1/2 gr5 - 300 (we usually get boxes)",
-      "quantity": 300,
+      "quantity": 300.0,
       "unit": null,
       "ridgeline_part_number": null,
       "match_method": null,
-      "confidence": null,
+      "confidence": 0.855,
       "needs_review": true,
       "flags": [
-        "ambiguous_unit",
-        "unmatched"
+        "missing_unit",
+        "ambiguous_description_match",
+        "manual_review"
       ],
       "note": null
     },
@@ -21,62 +23,65 @@
       "line": 2,
       "as_written": "nitrile gloves L - a few boxes",
       "quantity": null,
-      "unit": "BOXES",
+      "unit": "BOX",
       "ridgeline_part_number": null,
       "match_method": null,
-      "confidence": null,
+      "confidence": 0.855,
       "needs_review": true,
       "flags": [
         "missing_quantity",
-        "ambiguous_match",
-        "unmatched"
+        "ambiguous_quantity",
+        "ambiguous_description_match",
+        "manual_review"
       ],
       "note": null
     },
     {
       "line": 3,
       "as_written": "NF-778812 x 4 (whatever you have thats equivalent)",
-      "quantity": 4,
+      "quantity": 4.0,
       "unit": null,
       "ridgeline_part_number": null,
       "match_method": null,
-      "confidence": null,
+      "confidence": 0.855,
       "needs_review": true,
       "flags": [
-        "ambiguous_unit",
-        "unknown_part_number",
-        "unmatched"
+        "missing_unit",
+        "missing_cross_reference",
+        "ambiguous_description_match",
+        "manual_review"
       ],
       "note": null
     },
     {
       "line": 4,
       "as_written": "6205 bearings sealed qty 24",
-      "quantity": 24,
+      "quantity": 24.0,
       "unit": null,
       "ridgeline_part_number": null,
       "match_method": null,
-      "confidence": null,
+      "confidence": 0.855,
       "needs_review": true,
       "flags": [
-        "ambiguous_unit",
-        "ambiguous_match",
-        "unmatched"
+        "missing_unit",
+        "ambiguous_description_match",
+        "manual_review"
       ],
       "note": null
     },
     {
       "line": 5,
       "as_written": "forklift tires 18x7-8 x4",
-      "quantity": 4,
+      "quantity": 4.0,
       "unit": null,
       "ridgeline_part_number": null,
       "match_method": null,
-      "confidence": null,
+      "confidence": 0.4125,
       "needs_review": true,
       "flags": [
-        "ambiguous_unit",
-        "unmatched"
+        "missing_unit",
+        "low_confidence_match",
+        "manual_review"
       ],
       "note": null
     },
@@ -85,17 +90,18 @@
       "as_written": "o-rings 214 buna",
       "quantity": null,
       "unit": null,
-      "ridgeline_part_number": "RL165909",
-      "match_method": "description",
-      "confidence": 1.0,
+      "ridgeline_part_number": null,
+      "match_method": null,
+      "confidence": 0.5878,
       "needs_review": true,
       "flags": [
         "missing_quantity",
-        "ambiguous_unit"
+        "missing_unit",
+        "low_confidence_match",
+        "manual_review"
       ],
       "note": null
     }
   ],
-  "customer_name": "Granite Peak Mining",
   "non_item_rows": []
 }

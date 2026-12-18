@@ -1,6 +1,7 @@
 {
   "rfq_id": "rfq_04_handwritten",
-  "customer_id": null,
+  "customer_id": "C1004",
+  "customer_name": "Kowalski Machine Works",
   "lines": [
     {
       "line": 1,
@@ -9,14 +10,15 @@
       "unit": null,
       "ridgeline_part_number": null,
       "match_method": null,
-      "confidence": null,
+      "confidence": 0.54,
       "needs_review": true,
       "flags": [
-        "stub"
+        "stub",
+        "low_confidence_match",
+        "manual_review"
       ],
-      "note": "Handwritten OCR is not implemented."
+      "note": "Handwritten OCR is not implemented; manual review required."
     }
   ],
-  "customer_name": null,
   "non_item_rows": []
 }

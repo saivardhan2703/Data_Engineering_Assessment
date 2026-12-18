@@ -2,144 +2,186 @@
 
 ## Repository
 
-https://github.com/saivardhan2703/Data_Engineering_Assessment
-
-This repository contains a local RFQ extraction, matching, validation, and evaluation workflow for six supplied RFQ formats.
+- Repository: https://github.com/saivardhan2703/Data_Engineering_Assessment.git
+- Primary implementation: `src/`, `rfqs/`, `products.csv`, `customers.csv`, and `cross_reference.csv`
+- Pipeline outputs: `outputs/`
+- Evaluation outputs: `evaluation/results.json`
+- This repository contains an assessment implementation, not an automatic quoting or production purchasing system.
 
 ## How to Run
 
-From the repository root:
+Create or activate the existing virtual environment on Windows:
 
-```text
+```powershell
 python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-python -m src.pipeline
-python -m src.evaluate
+.\\.venv\\Scripts\\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
-The executable pipeline writes one JSON draft per supported RFQ to `outputs/`. Its default confidence threshold is `0.70`:
+Run extraction tests and matching tests:
 
-```text
-python -m src.pipeline --threshold 0.70
+```powershell
+.\\.venv\\Scripts\\python.exe test_extraction.py
+.\\.venv\\Scripts\\python.exe test_matching.py
 ```
 
-The standalone evaluator reads the three answer keys under `answer_key/` and generated JSON under `outputs/`, then writes `evaluation/results.json`.
+Run the pipeline for all RFQs and optionally change the confidence threshold:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m src.pipeline
+.\\.venv\\Scripts\\python.exe -m src.pipeline --confidence-threshold 0.80
+```
+
+The pipeline's initial implementation threshold remains **0.80**; this is separate from the threshold selected from the evaluation report.
+
+Run evaluation against the three answer-keyed RFQs:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m src.evaluate
+```
+
+All repository paths are resolved relative to the repository root through module-level project-root paths.
 
 ## Approach
 
 ### Implemented extraction
 
-- Text RFQs: email headers, bullet items, forwarded-message corrections, and messy free text.
-- PDF RFQs: `pdfplumber` text/table extraction.
-- Excel RFQs: `openpyxl` sheet/header parsing, including rows without item numbers and separate non-item/footer rows.
-- Handwritten images: review-required stub rather than unsupported OCR claims.
+`src/extract.py` dispatches text, PDF, Excel, and image inputs:
 
-Unknown quantities and units remain `null` and receive ambiguity/missing-data flags; the extractor does not guess. Forwarded corrections are applied where the source text clearly identifies an update.
+- Text RFQs use line-oriented parsing, customer-name resolution, quantity/unit patterns, forwarded-email correction handling, and source-line order preservation.
+- PDF RFQs use PDFPlumber table extraction.
+- Excel RFQs use OpenPyXL and header-row detection.
+- The handwritten image RFQ is a permitted stub with `as_written="entire RFQ"`, null unknown values, `needs_review=true`, `flags=["stub"]`, and a manual-OCR reason. No OCR result is invented.
+
+Missing or ambiguous quantities and units remain null or are flagged; known units are not inferred from parenthetical usage notes. Extraction flags are retained in later stages.
 
 ### Implemented matching
 
-- Exact competitor cross-reference matches.
-- Exact Ridgeline part-number matches.
-- Specification-aware exact matching for supported unambiguous descriptions.
-- RapidFuzz description fallback.
-- Duplicate mappings, conflicting specifications, discontinued items, replacements, unknown parts, and unmatched items receive review flags.
-- Exact extraction flags are preserved. Previous-order references remain unresolved.
-- No prices or availability are inferred or invented.
+`src/match.py` uses:
 
-### Schema and execution
+1. Exact direct Ridgeline part numbers.
+2. Exact competitor cross-reference mappings.
+3. RapidFuzz description matching.
 
-Pydantic validates top-level drafts and lines, nullable unknown fields, supported match methods, confidence range `0–1`, sequential line numbers, and stub review requirements. Processing failures become review-required stubs.
+It handles ambiguous mappings and descriptions, discontinued products and replacements, missing references, low-confidence matches, and manual-review flags. The initial configurable description threshold is 0.80. The implementation does not invent part numbers or prices.
+
+### Implemented pipeline and evaluation
+
+`src/pipeline.py` combines extraction, matching, Pydantic validation, and per-file failure handling, and writes one JSON draft per supported RFQ. `src/evaluate.py` is isolated from extraction and matching and only compares three answer-keyed RFQs with corresponding generated drafts.
 
 ## Evaluation
 
-All displayed metrics are calculated by [src/evaluate.py](src/evaluate.py) from the three answer-key RFQs and generated outputs. Answer-key access is isolated to the evaluator.
+The current measured values are read from `evaluation/results.json`.
+
+### Metric definitions
+
+- **Extraction accuracy:** mean fraction of evaluated checks passed across the three answer-keyed RFQs. The implemented evaluator checks customer ID, line count, and, by source line position, quantity and unit.
+- **Match precision:** `true positives / (true positives + false positives)` for accepted predictions.
+- **Match recall:** `true positives / (true positives + false negatives)` for expected matches.
+- **Match coverage:** fraction of actual output lines that have a match accepted at the evaluated threshold.
+- **Review coverage:** fraction of actual lines that are marked for review or do not have an accepted match at the evaluated threshold.
+- **Missing lines:** expected matched lines not predicted/accepted.
+- **Extra lines:** predictions made for expected unmatched lines.
+- **Incorrect matches:** accepted predictions that differ from the expected part.
+
+`expected_part_number`, where present, is the answer-key label used only for evaluation.
 
 ### Actual results
 
-- Extraction accuracy: `0.8070175438596491`
-- Match precision: `0.9285714285714286`
-- Match recall: `0.8125`
-- Coverage: `0.7368421052631579`
-- Recommended threshold: `0.70`
+The independently generated report contains:
 
-For `0.70`, `0.80`, and `0.90`, the checked run produced the same precision, recall, and coverage; 0.70 is selected by the precision-first, coverage, recall, lower-threshold tie-break and is now the pipeline/matching default.
+- Extraction accuracy: **0.87037**
+- Selected threshold: **0.80**
+- Precision: **0.90**
+- Recall: **0.5625**
+- Review coverage: **0.638889**
+- Match coverage: **0.483333**
 
-### Metric formulas
+Threshold comparison:
 
-- Extraction accuracy = correctly matched extracted fields / evaluated extracted fields.
-- Match precision = true positives / (true positives + false positives).
-- Match recall = true positives / (true positives + false negatives).
-- Coverage = lines for which a part and confidence meet the threshold / all evaluated answer-key lines.
+| Threshold | Precision | Recall | Review coverage | Match coverage |
+|---|---:|---:|---:|---:|
+| 0.70 | 0.90 | 0.5625 | 0.638889 | 0.483333 |
+| 0.80 | 0.90 | 0.5625 | 0.638889 | 0.483333 |
+| 0.90 | 0.90 | 0.5625 | 0.638889 | 0.483333 |
 
-The evaluator's additional metrics include threshold comparisons, missing/extra lines, incorrect fields, and evaluated RFQ IDs.
+The three threshold comparisons are identical in the measured data. In the observed predictions, no evaluated candidate confidence is between 0.70 and 0.90; accepted sets therefore do not change. Precision is prioritized, and 0.80 is retained as the selected initial/implementation threshold among tied precision/recall/coverage results. This tie should not be interpreted as evidence that thresholds are generally equivalent.
 
-### Threshold consistency
+The evaluator's selected threshold **0.80** and `evaluation/results.json`'s selected threshold are consistent. The pipeline execution default remains the initial implementation threshold **0.80**.
 
-The evaluator recommends `0.70`, and [src/pipeline.py](src/pipeline.py) plus [src/match.py](src/match.py) default to `0.70`. Explicit `--threshold` overrides remain available.
+The report records 9 true positives, 1 false positive, and 7 false negatives at each evaluated threshold, plus one incorrect match on Clearwater line 3. Missing and extra-line details are available in `evaluation/results.json`.
 
 ### Limitations
 
-- Handwritten OCR is not implemented.
-- Text/PDF/Excel parsing is fixture-oriented and may need format-specific hardening.
-- Some units and quantities are intentionally unresolved.
-- Previous-order references cannot be resolved without order history.
-- Current fuzzy matching can require human review for near matches.
-- Evaluation covers only the three RFQs with provided answer keys.
-
-### Labeled Dataset Growth Strategy
-
-**Dataset growth strategy (proposed):**
-
-1. Collect anonymized or approved RFQs spanning each supported format.
-2. Store source, extraction result, matched result, human correction, reviewer, and timestamp as separate labeled records.
-3. Create held-out format-stratified splits; do not tune against the held-out set.
-4. Label unresolved quantities/units, ambiguous units, forwarded corrections, continuation rows, duplicate mappings, substitutions, and discontinued parts.
-5. Re-train or calibrate parsers/matchers, then require precision/coverage thresholds and regression tests before promotion.
+- The handwritten RFQ is not OCR-extracted.
+- Extraction and matching are limited by available parsers, master-data coverage, and conservative ambiguity handling.
+- The evaluation uses only the three answer-keyed RFQs.
+- The 0.87037 extraction score and match figures are dataset-specific and should not be generalized.
+- The current evaluator cannot prove global threshold behavior because the measured confidences do not span the threshold boundaries.
+- The pipeline is not a substitute for human review, inventory/pricing verification, or quotation approval.
+- No automatic quote sending or invented prices are implemented.
 
 ## Production
 
+The following is proposed production architecture, not all of which is implemented locally.
+
 ```mermaid
 flowchart LR
-    SRC[Email, PDF, Excel, Image ingestion] --> VAL[Format validation and quarantine]
-    VAL --> STOR[(Encrypted US-region RFQ storage)]
-    STOR --> EX[Extraction and Pydantic validation]
-    EX --> MATCH[Cross-reference and description matching]
-    MATCH --> PRICE[Existing pricing system]
-    MATCH --> INV[Existing inventory system]
-    PRICE --> APR[Human approval]
-    INV --> APR
-    APR -->|Approved or corrected| STORE[Approved draft and feedback]
-    APR -->|Reject / escalate| FAIL[Failure handling and queue]
-    STORE --> FB[Feedback collection and retraining labels]
-    FB --> MATCH
-    EX --> MON[Monitoring and alerts]
-    MATCH --> MON
-    PRICE --> MON
-    INV --> MON
-    FAIL --> MON
-    US[US-region residency and access controls] -.-> STOR
-    US -.-> MATCH
-    US -.-> STORE
+    A[RFQ ingestion\nemail/PDF/Excel/image] --> B[US-region object storage]
+    B --> C[Format detection]
+    C --> D[Extraction workers\ntext/PDF/OCR]
+    D --> E[Pydantic validation]
+    E --> F[Product matching]
+    F --> G[Existing pricing system]
+    F --> H[Existing inventory system]
+    G --> I[Human approval]
+    H --> I
+    I --> J[Approved quote/ERP workflow]
+    J --> K[Feedback collection]
+    K --> L[Label/retrain/correction store]
+    L --> F
+    M[Monitoring and alerts] --> C
+    M --> D
+    M --> F
+    M --> I
 ```
 
-### Proposed production considerations
+### Production failure handling
 
-- **Failure handling:** reject unsupported or corrupted formats, quarantine parsing failures, create review stubs, retry transient service errors with bounded attempts, and route persistent failures to a human queue.
-- **Monitoring and alerts:** track parse success, validation failures, match coverage, review rate, confidence distribution, downstream latency/errors, and drift; page on sustained extraction/matching or dependency failures.
-- **Human approval:** required before operational downstream use; no automatic quote sending is implemented or proposed.
-- **Feedback:** capture accepted/rejected matches and corrected values as labeled, access-controlled records.
-- **US data residency:** proposed processing and storage should remain in approved US regions with encryption, tenant boundaries, audit logs, retention, and regional backup policies.
-- **Cost and latency assumptions:** A local document with one to six lines is estimated at 1–3 seconds end-to-end with local parsers and matching, excluding human review. Cloud OCR/LLM or managed document services could add roughly 2–10 seconds and usage-dependent cost. These are planning assumptions, not measured production benchmarks.
-- **Additional formats:** add format detection/adapters and fixtures; OCR providers or a vetted OCR/OCR+LLM workflow would be introduced only with accuracy and residency controls.
+Per-document failures should create a review-required stub, retain the original document and parse error, avoid silent match acceptance, quarantine unsupported formats, and make retries idempotent. Extraction/matching failures should not flow into automatic pricing or sending.
 
-### Priorities for two additional weeks
+### New document formats
 
-1. Expand test fixtures and correct extraction edge cases, especially units and continuation rows.
-2. Improve fuzzy-match guardrails and specification-aware matching.
-3. Add controlled answer-key-free regression tests and CI.
-4. Add an auditable human-review and correction workflow.
-5. Instrument latency, failure, coverage, precision, and drift metrics.
-6. Validate US-region hosting, encryption, retention, access controls, and backup requirements.
+Add format detectors and isolated adapters for e-mail attachments, scanned PDFs, additional spreadsheets, images, and EDI/API sources. Maintain format-specific tests and schemas; handwritten OCR should include confidence and manual-review gates.
 
-The implemented repository workflow is local and not an automated quoting or production integration. Pricing, inventory, approval, monitoring, residency, and feedback components shown above are proposed architecture, not claims of implemented production functionality.
+### Monitoring and alerts
+
+Monitor per-format success, extraction failures, schema failures, match coverage, confidence distributions, review queue age, downstream latency, and queue depth. Alert on spike/error thresholds, master-data freshness, OCR degradation, repeated parsing failures, and unexpected downstream/API failures.
+
+### Cost and latency assumptions
+
+As an illustrative estimate, assume 100 RFQs/day, 5 pages or equivalent per RFQ, US-region serverless/container execution, and mostly deterministic local parsing. Conservative planning assumptions:
+
+- Text/Excel: roughly 1–5 seconds document processing.
+- PDF: roughly 2–10 seconds.
+- Image OCR: format/provider-dependent and potentially 5–30 seconds.
+- Local deterministic processing could remain in a low tens of dollars per month for small volumes, but document OCR, managed storage, observability, and API egress can materially increase cost.
+
+These are planning assumptions, not measured production costs or latency. Load tests and provider pricing should replace them.
+
+### Human approval and feedback
+
+Human reviewers should approve unknown quantities/specifications, low-confidence matches, ambiguous mappings, discontinued replacements, and final quotations. Corrections should be captured with reviewer, timestamp, source document, before/after values, and reason, then audited for retraining and regression tests.
+
+### US data residency
+
+Production should use US-region storage and processing where policy requires, document retention and deletion controls, encryption in transit/at rest, least-privilege access, audit logs, and vendor review for US-only processing obligations. Cross-region replication or support access should be disabled or explicitly approved.
+
+### Next two weeks
+
+1. Add reproducible extraction/matching test fixtures and broader thresholds/confidence distributions.
+2. Improve low-confidence and ambiguous match handling with targeted description and specification features.
+3. Add document-format adapters and handwritten OCR behind an explicit review gate.
+4. Instrument structured logs, metrics, failure alerts, and review-queue aging.
+5. Add human-correction storage and an evaluation pipeline that prevents answer-key leakage.
+6. Conduct pricing/inventory integration and US-residency threat/reliability reviews.

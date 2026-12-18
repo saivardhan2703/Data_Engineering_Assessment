@@ -1,48 +1,55 @@
 {
   "rfq_id": "rfq_05_forwarded_chain",
   "customer_id": "C1009",
+  "customer_name": "Lakeshore Foods",
   "lines": [
     {
       "line": 1,
       "as_written": "5 HP TEFC motor, 1800 rpm, 3 phase - qty 2",
-      "quantity": 2,
+      "quantity": 2.0,
       "unit": null,
-      "ridgeline_part_number": "RL110322",
-      "match_method": "description",
-      "confidence": 1.0,
+      "ridgeline_part_number": null,
+      "match_method": null,
+      "confidence": 0.855,
       "needs_review": true,
       "flags": [
-        "ambiguous_unit"
+        "missing_unit",
+        "ambiguous_description_match",
+        "manual_review"
       ],
       "note": null
     },
     {
       "line": 2,
       "as_written": "2\" flange gaskets 150# - qty 40",
-      "quantity": 40,
+      "quantity": 40.0,
       "unit": null,
-      "ridgeline_part_number": "RL118373",
-      "match_method": "description",
-      "confidence": 1.0,
+      "ridgeline_part_number": null,
+      "match_method": null,
+      "confidence": 0.4446,
       "needs_review": true,
       "flags": [
-        "ambiguous_unit"
+        "missing_unit",
+        "low_confidence_match",
+        "manual_review"
       ],
       "note": null
     },
     {
       "line": 3,
       "as_written": "food grade grease cartridges - 3 cases",
-      "quantity": 3,
-      "unit": "CASES",
-      "ridgeline_part_number": "RL184696",
-      "match_method": "description",
-      "confidence": 1.0,
-      "needs_review": false,
-      "flags": [],
+      "quantity": 3.0,
+      "unit": "CASE",
+      "ridgeline_part_number": null,
+      "match_method": null,
+      "confidence": 0.855,
+      "needs_review": true,
+      "flags": [
+        "ambiguous_description_match",
+        "manual_review"
+      ],
       "note": null
     }
   ],
-  "customer_name": "Lakeshore Foods",
   "non_item_rows": []
 }

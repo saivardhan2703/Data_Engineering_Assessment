@@ -1,7 +1,5 @@
-"""Ridgeline Quote Desk source package."""
+"""Ridgeline Quote Desk processing package."""
 
-from .extract import extract_rfq
-from .match import match_draft
-from .schemas import RFQDraft, RFQLine
+from .schemas import MatchMethod, RFQDraft, RFQLine
 
-__all__ = ["extract_rfq", "match_draft", "RFQDraft", "RFQLine"]
+__all__ = ["MatchMethod", "RFQDraft", "RFQLine"]
